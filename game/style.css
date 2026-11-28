@@ -1,0 +1,37 @@
+#game-board {
+    --lines-color: oklch(from #000 l c h);
+
+    border-collapse: collapse;
+
+    td {
+        width: 100px;
+        max-width: 33.3dvw;
+        
+        padding: 0;
+    }
+
+    button {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        aspect-ratio: 1;
+        font-size: clamp(1rem, 5dvw, 4rem);
+    }
+
+    tr:not(:last-child) {
+        border-bottom: 0.125rem solid var(--lines-color);
+    }
+    td:not(:last-child) {
+        border-right: 0.125rem solid var(--lines-color);
+    }
+
+    #game-popup {
+        padding: 1rem;
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+    }
+}
