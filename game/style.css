@@ -1,7 +1,22 @@
-#game-board {
+:host {
     --lines-color: oklch(from #000 l c h);
+}
 
+.info-text, .current-player {
+    text-align: center;
+    text-wrap: pretty;
+    font-size: 1.5rem;
+    font-family: sans-serif;
+}
+
+.actions {
+    display: flex;
+    justify-content: center;
+}
+
+#game-board {
     border-collapse: collapse;
+    margin-inline: auto;
 
     td {
         width: 100px;
@@ -16,6 +31,15 @@
         width: 100%;
         aspect-ratio: 1;
         font-size: clamp(1rem, 5dvw, 4rem);
+        background: transparent;
+        border: none;
+        cursor: pointer;
+
+        &:disabled {
+            color: var(--lines-color);
+            cursor:not-allowed;
+        }
+        
     }
 
     tr:not(:last-child) {
@@ -24,14 +48,29 @@
     td:not(:last-child) {
         border-right: 0.125rem solid var(--lines-color);
     }
+}
 
-    #game-popup {
-        padding: 1rem;
+#reset {
+    &[hidden] {
+        display: none;
+    }
+}
 
-        .actions {
-            display: flex;
-            justify-content: center;
-            gap: 1rem;
-        }
+#game-popup {
+    padding: 1rem;
+    display:grid;
+    gap: 1rem;
+    font-family: sans-serif;
+
+
+    h2, p {
+        margin: 0;
+        text-align: center;
+    }
+
+    .actions {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
     }
 }

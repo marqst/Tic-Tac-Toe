@@ -1,8 +1,8 @@
+"use strict";
+
 class Game {
 
-    #table
-    #onFinish
-    #onTie
+    #table;
 
     #boardArray = [...Array(9)].map(i => 0);
     #rows = [
@@ -14,29 +14,50 @@ class Game {
         [0,3,6],
         [1,4,7],
         [2,5,8],
-    ]
+    ];
     #diagonals = [
         [0,4,8],
         [2,4,6],
     ];
-    #startingSign = 'X'
+    #startingSign = 'X';
     #sign = this.#startingSign;
-
-    constructor(table, onFinish, onTie) {
+    
+    constructor(table) {
         this.#table = table;
-        this.#onFinish = onFinish;
-        this.#onTie = onTie;
-        this.#table.addEventListener('click', this.#handleClick)
+        this.#table.addEventListener('click', this.#handleClick);
     }
 
-    #switchSign = (sign) => sign === 'X' ? 'O' : 'X';
-
-    set #buttonsActive(flag) {
-         this.#table.querySelectorAll('button').forEach(button => button.disabled = !flag);
+    #emit(type, detail = {}) {
+        this.#table.dispatchEvent(new CustomEvent(type, {
+            detail,
+            bubbles: true,
+        }))
     }
-
+    
+    #handleClick = ({target}) => {
+        const button = target.closest('button');
+        if(!button) return;
+        button.textContent = this.#sign;
+        button.disabled = true;
+        this.#boardArray[button.id] = this.#sign;
+        if (this.#hasWon(this.#sign)) {
+            this.#gameWon();
+            return;
+        }
+        if (this.#noWinner()) {
+            this.#gameTie();
+            return;
+        }
+        this.#changeTurn();
+    }
+    
+    #switchSign = sign => sign === 'X' ? 'O' : 'X';
     #resetButtons = () => this.#table.querySelectorAll('button').forEach(button => button.textContent = '');
-
+    
+    set #buttonsActive(flag) {
+        this.#table.querySelectorAll('button').forEach(button => button.disabled = !flag);
+    }
+    
     #hasWon = sign => {
         for (const triple of [this.#rows,this.#columns,this.#diagonals]) {
             for (const cells of triple) {
@@ -45,48 +66,34 @@ class Game {
         }
         return false;
     }
-
+    
     #noWinner = () => this.#boardArray.every(cell => cell !== 0);
     
-    #finishGame = (sign, finishCallback) => {
+    #gameWon = () => {
         this.#buttonsActive = false;
-        if (finishCallback === undefined || typeof finishCallback !== 'function') {
-            window.alert(`Sign ${sign} has won!`);
-            return;
-        }
-        finishCallback(sign);
+        this.#emit('game-won',{sign: this.#sign});
     }
-
-    #gameTie = tieCallback => {
+        
+    #gameTie = () => {
         this.#buttonsActive = false;
-        if (tieCallback === undefined || typeof tieCallback !== 'function') {
-            window.alert(`There is a Tie! No Winner`);
-            return;
-        }
-        tieCallback();
+        this.#emit('game-tie');
     }
-
-    #handleClick = ({target}) => {
-        if(!target.matches('button')) return;
-        target.textContent = this.#sign;
-        target.disabled = true;
-        this.#boardArray[target.id] = this.#sign;
-        if (this.#hasWon(this.#sign)) {
-            this.#finishGame(this.#sign, this.#onFinish);
-            return;
-        }
-        if (this.#noWinner()) {
-            this.#gameTie(this.#onTie);
-            return;
-        }
+            
+    #changeTurn = () => {
         this.#sign = this.#switchSign(this.#sign);
+        this.#emit('turn-changed',{sign: this.#sign});
     }
-
+    
     reset = () => {
         this.#buttonsActive = true;
         this.#resetButtons();
-        this.#boardArray = this.#boardArray.map(i => 0);
+        this.#boardArray.fill(0);
         this.#sign = this.#startingSign;
+        this.#emit('turn-changed',{sign: this.#sign});
+    }
+    
+    get currentSign() {
+        return this.#sign;
     }
     
 }
