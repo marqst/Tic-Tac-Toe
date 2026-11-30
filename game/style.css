@@ -1,5 +1,6 @@
 :host {
     --lines-color: oklch(from #000 l c h);
+    --winning: oklch(from #0f0 calc(l - 0.3) c h);
 }
 
 .info-text, .current-player {
@@ -38,6 +39,10 @@
         &:disabled {
             color: var(--lines-color);
             cursor:not-allowed;
+        }
+
+        &.winning {
+            background: var(--winning);
         }
         
     }

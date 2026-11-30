@@ -2,7 +2,7 @@
 
 class Game {
 
-    #table;
+    #winningFields;
 
     #boardArray = [...Array(9)].map(i => 0);
     #rows = [
@@ -21,26 +21,20 @@ class Game {
     ];
     #startingSign = 'X';
     #sign = this.#startingSign;
-    
-    constructor(table) {
-        this.#table = table;
-        this.#table.addEventListener('click', this.#handleClick);
-    }
 
-    #emit(type, detail = {}) {
-        this.#table.dispatchEvent(new CustomEvent(type, {
-            detail,
-            bubbles: true,
-        }))
+    #eventBus
+    
+    constructor(eventBus) {
+        this.#eventBus = eventBus;
     }
     
-    #handleClick = ({target}) => {
-        const button = target.closest('button');
-        if(!button) return;
-        button.textContent = this.#sign;
-        button.disabled = true;
-        this.#boardArray[button.id] = this.#sign;
-        if (this.#hasWon(this.#sign)) {
+    setSign(id) {
+        if (this.#boardArray[id] !== 0) return;
+        this.#boardArray[id] = this.#sign;
+        this.#eventBus.emit('update-board', {id, sign: this.#sign});
+        const turnResult = this.#hasWon(this.#sign);
+        if (turnResult !== false) {
+            this.#winningFields = turnResult;
             this.#gameWon();
             return;
         }
@@ -52,16 +46,17 @@ class Game {
     }
     
     #switchSign = sign => sign === 'X' ? 'O' : 'X';
-    #resetButtons = () => this.#table.querySelectorAll('button').forEach(button => button.textContent = '');
-    
-    set #buttonsActive(flag) {
-        this.#table.querySelectorAll('button').forEach(button => button.disabled = !flag);
+    #resetSign = () => {
+        this.#sign = this.#startingSign;
+        this.#eventBus.emit('turn-changed',{sign: this.#sign});
     }
     
     #hasWon = sign => {
         for (const triple of [this.#rows,this.#columns,this.#diagonals]) {
             for (const cells of triple) {
-                if (cells.every(cell => this.#boardArray[cell] === sign)) return true;
+                if (cells.every(cell => this.#boardArray[cell] === sign)) {
+                    return cells;
+                }
             }
         }
         return false;
@@ -69,27 +64,25 @@ class Game {
     
     #noWinner = () => this.#boardArray.every(cell => cell !== 0);
     
-    #gameWon = () => {
-        this.#buttonsActive = false;
-        this.#emit('game-won',{sign: this.#sign});
+    #gameWon() {
+        this.#eventBus.emit('game-won',{
+            sign: this.#sign,
+            fields: this.#winningFields,
+        });
     }
         
-    #gameTie = () => {
-        this.#buttonsActive = false;
-        this.#emit('game-tie');
+    #gameTie() {
+        this.#eventBus.emit('game-tie');
     }
             
-    #changeTurn = () => {
+    #changeTurn() {
         this.#sign = this.#switchSign(this.#sign);
-        this.#emit('turn-changed',{sign: this.#sign});
+        this.#eventBus.emit('turn-changed',{sign: this.#sign});
     }
     
-    reset = () => {
-        this.#buttonsActive = true;
-        this.#resetButtons();
+    reset() {
         this.#boardArray.fill(0);
-        this.#sign = this.#startingSign;
-        this.#emit('turn-changed',{sign: this.#sign});
+        this.#resetSign();
     }
     
     get currentSign() {
