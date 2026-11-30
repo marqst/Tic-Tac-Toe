@@ -1,15 +1,14 @@
 "use strict";
 
-import template         from './template.html'  with {type: 'text'};
-import winPopupTemplate from './win-popup.html' with {type: 'text'};
-import tiePopupTemplate from './tie-popup.html' with {type: 'text'};
-import style            from './style.css'      with {type: 'css'};
+import template         from './template.html' with {type: 'text'};
+import popupTemplate    from './popup.html'    with {type: 'text'};
+import style            from './style.css'     with {type: 'css'};
 import EventBus         from './eventBus.js';
 import Game             from './logic.js';
 
 const sanitizer = new Sanitizer({
     elements:   ['h2','p','div','table','tbody','tr','td','button','span'],
-    attributes: ['id','class','type','popover','popovertarget','popovertargetaction','hidden','aria-role'],
+    attributes: ['id','class','type','popover','popovertarget','popovertargetaction','hidden','role'],
 });
 
 class TicTacToeGame extends HTMLElement {
@@ -86,39 +85,39 @@ class TicTacToeGame extends HTMLElement {
         });
     }
 
-    #popup(template) {
-        const winPopup = Object.assign(document.createElement('div'),{
+    #popup(message) {
+        const popup = Object.assign(document.createElement('div'),{
             popover: 'manual',
             id: 'game-popup',
-            'aria-role': 'dialog',
+            role: 'dialog',
         })
-        winPopup.setHTML(template,{sanitizer});
-        winPopup.addEventListener('toggle', ({newState}) => {
-            if (newState === 'closed') winPopup.remove();
+        popup.setHTML(popupTemplate,{sanitizer});
+        popup.querySelector('.message').textContent = message;
+        popup.addEventListener('toggle', ({newState}) => {
+            if (newState === 'closed') popup.remove();
         })
-        winPopup.querySelector('#ok').addEventListener('click', () => {
+        popup.querySelector('#ok').addEventListener('click', () => {
             this.#reset.hidden = false;
         });
-        winPopup.querySelector('#restart').addEventListener('click', () => {
+        popup.querySelector('#restart').addEventListener('click', () => {
             this.#resetBoard();
-            winPopup.hidePopover();
+            popup.hidePopover();
         });
-        this.shadowRoot.append(winPopup);
-        winPopup.showPopover();
+        this.shadowRoot.append(popup);
+        popup.showPopover();
     }
 
     #finish({sign, fields}) {
-        const replacedTemplate = winPopupTemplate.replace('{{sign}}',sign);
         for (const field of fields) {
             this.#board.querySelector(`button[id="${field}"]`).classList.add('winning');
         }
         this.#disableBoard();
-        this.#popup(replacedTemplate);
+        this.#popup(`Player ${sign} has Won!! Thank You for playing`);
     }
 
     #tie() {
         this.#disableBoard();
-        this.#popup(tiePopupTemplate);
+        this.#popup('There is a Tie! No Winner!! Thank You for playing');
     }
 
 }
