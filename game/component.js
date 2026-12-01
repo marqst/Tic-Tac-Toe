@@ -4,6 +4,7 @@ import template         from './template.html' with {type: 'text'};
 import popupTemplate    from './popup.html'    with {type: 'text'};
 import style            from './style.css'     with {type: 'css'};
 import EventBus         from './eventBus.js';
+import CpuPlayer        from './cpuPlayer.js';
 import Game             from './logic.js';
 
 const sanitizer = new Sanitizer({
@@ -18,8 +19,10 @@ class TicTacToeGame extends HTMLElement {
     #reset;
     #game;
     #eventBus;
-
+    #cpuPlayer;
     #events = ['update-board','turn-changed','game-won','game-tie'];
+
+    #finished = false;
 
     constructor() {
         super();
@@ -36,11 +39,13 @@ class TicTacToeGame extends HTMLElement {
         this.#currentPlayer = this.shadowRoot.querySelector('.current-player > span');
         this.#reset         = this.shadowRoot.querySelector('#reset')
         this.#game          = new Game(this.#eventBus);
+        const playerSign    = this.#game.startingSign === 'X' ? 'O' : 'X';
+        this.#cpuPlayer     = new CpuPlayer(playerSign,this.#game.boardArray,this.#game.rows,this.#game.columns,this.#game.diagonals)
         
         this.#currentPlayer.textContent = this.#game.currentSign;
 
         this.#reset.addEventListener('click', () => {
-            this.#resetBoard()
+            this.#resetBoard();
             this.#reset.hidden = true;
         })
 
@@ -60,6 +65,9 @@ class TicTacToeGame extends HTMLElement {
                         break;
                     case 'turn-changed':
                         this.#currentPlayer.textContent = detail.sign;
+                        if (this.#game.turn % 2 === 0) {
+                            this.#cpuPlayerMove();
+                        }
                         break;
                     case 'game-won':
                         this.#finish(detail);
@@ -76,13 +84,28 @@ class TicTacToeGame extends HTMLElement {
         this.#board.querySelectorAll('button').forEach(button => button.disabled = true);
     }
 
+    #enableBoard() {
+        this.#board.querySelectorAll('button').forEach(button => button.disabled = button.textContent !== '');
+    }
+
     #resetBoard() {
         this.#game.reset();
+        this.#finished = false;
         this.#board.querySelectorAll('button').forEach(button => {
             button.textContent = '';
             button.classList.remove('winning');
             button.disabled = false;
         });
+    }
+
+    #cpuPlayerMove() {
+        const cpuThinkingDelay = 3000;
+        this.#disableBoard();
+        window.setTimeout(() => {
+            const cpuChoice = this.#cpuPlayer.calculatePossibleMoves();
+            this.#game.setSign(cpuChoice);
+            if (!this.#finished) this.#enableBoard();
+        }, cpuThinkingDelay);
     }
 
     #popup(message) {
@@ -112,11 +135,13 @@ class TicTacToeGame extends HTMLElement {
             this.#board.querySelector(`button[id="${field}"]`).classList.add('winning');
         }
         this.#disableBoard();
+        this.#finished = true;
         this.#popup(`Player ${sign} has Won!! Thank You for playing`);
     }
 
     #tie() {
         this.#disableBoard();
+        this.#finished = true;
         this.#popup('There is a Tie! No Winner!! Thank You for playing');
     }
 
